@@ -31,7 +31,7 @@
         />
         <geom
             pos="10 -2.5 2.5"
-            name="wall_left_geom"
+            name="wall_right_geom"
             type="box"
             size="0.1 5 2.5"
             rgba="0.9 0.3 0.3 1"
@@ -40,7 +40,7 @@
         />
         <geom
             pos="-10 -2.5 2.5"
-            name="wall_right_geom"
+            name="wall_left_geom"
             type="box"
             size="0.1 5 2.5"
             rgba="0.9 0.3 0.3 1"
@@ -49,7 +49,7 @@
         />
 
         <!-- Ball 1 -->
-        <body name="ball1" pos="-9 0 0.35">
+        <body name="ball1" pos="0 0 0.35">
             <joint name="slide_x1" type="slide" axis="1 0 0" />
             <!-- <joint name="slide_z1" type="slide" axis="0 0 1" /> -->
             <!-- <joint name="rotate_y1" type="hinge" axis="0 1 0" /> -->
@@ -66,7 +66,7 @@
         </body>
 
         <!-- Ball 2 -->
-        <body name="ball2" pos="9 0 0.35">
+        <body name="ball2" pos="0 0 0.35">
             <joint name="slide_x2" type="slide" axis="1 0 0" />
             <!-- <joint name="slide_z2" type="slide" axis="0 0 1" /> -->
             <!-- <joint name="rotate_y2" type="hinge" axis="0 1 0" /> -->
