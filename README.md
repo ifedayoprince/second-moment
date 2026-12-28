@@ -12,6 +12,10 @@ Rather than jumping straight to a giant model, this is a gradual, bottom-up inve
 3. Layering in additional physics domains one at a time
 4. Scaling into 3D once the fundamentals hold up
 
+## In this Repo
+1. A MuJoCo MJCF file and accompanying Python code to generate 1D collision data [(dataset present)](./data_gen/output/collision/).
+2. A from-scratch basic [ml_kit](./experiments/ml_kit/) (ReLU, Sigmoid, BCE, Linear/Dense implemented)
+
 ## What this repo is
 This is an open lab notebook. Code, datasets, dead ends, braindumps, and polished write-ups are all public here. Feel free to follow along, poke around, or push back on ideas.
 
