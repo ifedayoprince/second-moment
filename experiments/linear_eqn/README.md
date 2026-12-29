@@ -17,7 +17,7 @@ and only in case 2 or case 3 do we have something close.
 | Inactive ($\le 0$) | Active ($>0$) | $y = 3.6366x_1 + 9.0915x_2 + 13.9751$ |
 | Inactive ($\le 0$) | Inactive ($\le 0$) | $y = 3.7179$ *(constant)* |
 
-**The result:**
+**The result:**\n
 Scale 1 (10): 
   - Accuracy: 100.0%
   - Min. Loss: 3.946636198293163e-06
@@ -32,3 +32,10 @@ Scale 3 (1000):
   - Accuracy: 23.2%
   - Min. Loss: 0.0008185946730918658
   - Max. Loss 0.8185792415606556
+
+
+### Log 2 (29/12/2026 - 1:36 PM WAT)
+With 1 ReLU neuron and 1 linear output neuron at the end, we get
+
+$$y=\begin{cases}4.00027309x_{1}+10.00067981x_{2}+14.99990534&\text{if\ }0.91179031x_{1}+2.27947511x_{2}+31.57458431>0\\ -123.52641873&\text{otherwise}\end{cases}$$
+

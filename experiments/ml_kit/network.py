@@ -1,5 +1,4 @@
 from __future__ import annotations
-from data_gen.utils.mj_utils import truncate
 
 import math
 import time
@@ -7,7 +6,7 @@ import time
 import numpy as np
 from numpy import ndarray
 
-from experiments.ml_kit.types import Layer, Loss, Optimizer
+from experiments.ml_kit.types import ElemLogLevel, Layer, Loss, Optimizer
 
 
 class Network:
@@ -43,11 +42,9 @@ class Network:
         return prev_out
 
     def backward(self, loss_grad: ndarray, is_act_grad: bool = True):
-        l_total = len(self.layers)
         grad = loss_grad
-        for i in range(l_total):
-            l = self.layers[-(i + 1)]
-            (G_A_n, _) = l.backward(grad, not is_act_grad if i == 0 else False)
+        for i, l in enumerate(reversed(self.layers)):
+            (G_A_n, _) = l.backward(grad, bool(i == 0 and not is_act_grad))
             grad = G_A_n
 
     def train(
@@ -60,9 +57,13 @@ class Network:
         lr_decay: bool = True,
         loss_thresh: float | None = None,
         print_progress: bool = True,
+        training_log_level: int = ElemLogLevel.TRAIN_SUMMARY,
     ):
         NUM_BATCHES = math.ceil(inputs.shape[1] / batch_size)
-        self.optim_fn.net_init(lr=lr)
+        self.optim_fn.net_init(self, lr)
+        self.is_training = True
+        self.should_log = False
+        self.training_log_level = training_log_level
 
         best_loss = 0
         best_loss_cnt = 0
@@ -71,6 +72,7 @@ class Network:
             perm = np.random.permutation(inputs.shape[1])
             shuffled_input = inputs[:, perm]
             shuffled_output = outputs[:, perm]
+            log_epoch = print_progress and epoch % max(max_epochs // 100, 10) == 0
 
             batch_loss_sum = 0
             for batch in range(NUM_BATCHES):
@@ -81,17 +83,22 @@ class Network:
                 data_in = shuffled_input[:, start_cut:end_cut]
                 data_out = shuffled_output[:, start_cut:end_cut]
 
+                if log_epoch and batch == 0 and self.training_log_level > ElemLogLevel.TRAIN_SUMMARY:
+                    print("\n\n")
+                    self.should_log = True
+
                 (net_preact, net_act) = self.forward(data_in)
                 (loss_grad, is_act_grad) = self.loss_fn.get_gradient(
                     data_out, net_act, net_preact
                 )
                 self.backward(loss_grad, is_act_grad)
+                self.should_log = False
 
                 loss = self.loss_fn.get_loss(data_out, net_act, net_preact)
                 batch_loss_sum += loss
                 batch_loss = batch_loss_sum / NUM_BATCHES
 
-            if print_progress and epoch % max(max_epochs // 100, 10) == 0:
+            if log_epoch and self.training_log_level >= ElemLogLevel.TRAIN_SUMMARY:
                 print(
                     f"Epoch {epoch:5d}/{max_epochs} | "
                     f"Loss: {batch_loss:.6f} | "
@@ -108,22 +115,11 @@ class Network:
             if loss_thresh is not None and batch_loss <= loss_thresh:
                 break
 
-            if best_loss_cnt >= 300:
-                if lr > 1e-6:
-                    lr *= 0.5
-                    self.optim_fn.lr = lr
-                    best_loss_cnt = 0
-                    print(f"Epoch {epoch} | Loss stalled, reducing lr to {lr:.2e}")
-                else:
-                    print(f"Early stopping at epoch {epoch} | Loss: {loss:.6f}")
-                    break
-
-            if lr_decay and epoch == (max_epochs // 2):
-                lr *= 0.1
-                self.optim_fn.lr = lr
-            elif lr_decay and epoch % (max_epochs // 5) == 0:
-                lr *= 0.5
-                self.optim_fn.lr = lr
+            if best_loss_cnt >= 300 and lr < 1e-8:
+                print(f"Early stopping at epoch {epoch} | Loss: {loss:.6f}")
+                break
+            lr *= 0.999
+            self.optim_fn.lr = lr
 
     def test(
         self, inputs: ndarray, outputs: ndarray, thresh: float, gt=False

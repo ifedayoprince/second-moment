@@ -1,7 +1,7 @@
 import numpy as np
 from numpy import ndarray
 
-from experiments.ml_kit.types import Optimizer
+from experiments.ml_kit.types import Optimizer, ElemLogLevel
 
 
 class AdamOptim(Optimizer):
@@ -38,4 +38,8 @@ class AdamOptim(Optimizer):
         self.state[key] = [curr_m, curr_v]
         eps = 1e-8
         fac = m_hat / (np.sqrt(v_hat) + eps)
+        if self.net.is_training and self.net.training_log_level >= ElemLogLevel.OPTIM:
+            print(f"|| ========= AdamOptimizer (l={layer}, p={state_type}) ========= ||\n"
+                f"fac:\n{fac}"
+            )
         return self.lr * fac

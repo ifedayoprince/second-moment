@@ -19,4 +19,4 @@ class BCELoss(Loss):
     def get_gradient(self, output: ndarray, acts: ndarray, preacts: ndarray):
         m = acts.shape[1]
         G_L = (acts - output) / m
-        return (G_L, False)
+        return (G_L, True)

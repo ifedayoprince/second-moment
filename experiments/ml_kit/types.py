@@ -102,9 +102,9 @@ class Loss(ABC):
     ) -> tuple[ndarray, bool]:
         """
         Outputs: (G_OUT, is_act_grad)
-        - G_A - Gradient of loss wrt activations of output layer
+        - G_OUT = G_A - Gradient of loss wrt activations of output layer (when is_act_grad = True)
         OR
-        - G_Z - Gradient of loss wrt pre-activations of output layer
+        - G_OUT = G_Z - Gradient of loss wrt pre-activations of output layer (when is_act_grad = False)
         """
         raise NotImplementedError
 
@@ -113,10 +113,16 @@ class OptimStateType:
     WEIGHT = 0
     BIAS = 1
 
+class ElemLogLevel:
+    NONE = 0
+    TRAIN_SUMMARY = 1
+    OPTIM = 2
+
 
 class Optimizer(ABC):
-    def net_init(self, lr: float):
+    def net_init(self, net: Network, lr: float):
         self.lr = lr
+        self.net = net
 
     @abstractmethod
     def step(self):

@@ -1,5 +1,3 @@
-from experiments.ml_kit.adam_optim import AdamOptim
-from experiments.ml_kit.sgd_optim import SGDOptim
 import re
 from pathlib import Path
 
@@ -7,6 +5,7 @@ import numpy as np
 import pandas as pd
 
 from data_gen.utils.mj_utils import truncate
+from experiments.ml_kit.adam_optim import AdamOptim
 from experiments.ml_kit.linear_layer import LinearLayer
 from experiments.ml_kit.mse_loss import MSELoss
 from experiments.ml_kit.network import Network
@@ -49,17 +48,18 @@ y_test1, y_train = y_init[:, 0:test_size], y_init[:, test_size:]
 
 net = Network(2)
 net.add(AdamOptim())
-net.add(ReLULayer(2, leaky_alpha=0.1))
+# net.add(ReLULayer(2, leaky_alpha=0.1))
 net.add(LinearLayer(1))
 net.add(MSELoss())
 
+net.print()
 net.train(
     max_epochs=10000,
     batch_size=1000,
     inputs=x_train,
     outputs=y_train,
-    lr=0.01,
-    loss_thresh=1e-5,
+    lr=1.5,
+    loss_thresh=1e-8,
     print_progress=True,
 )
 
