@@ -51,8 +51,12 @@ net.add(AdamOptim())
 net.add(LinearLayer(1))
 net.add(MSELoss())
 
-def train(ref: int):
-    net.on_invoke = lambda inputs, outputs: (inputs/ref, outputs/ref)
+
+def train(ref: np.ndarray):
+    net.on_invoke = lambda inputs, outputs: (
+        inputs / ref[:, :-1].T,
+        outputs / ref[:, -1],
+    )
     net.train(
         max_epochs=1000,
         batch_size=1000,
@@ -63,14 +67,14 @@ def train(ref: int):
         print_progress=True,
     )
 
-ref = 1
+
+ref = np.array([[4, 6, 1]])
 max_exp = 10
 report = ""
 for ex in range(max_exp):
-    ref = 10**ex
     train(ref)
     n = net.print()
-    
+
     report += f"## REF = {ref}:\n{n}\n\n"
 
     for i, scale in enumerate(scales):
@@ -78,14 +82,20 @@ for ex in range(max_exp):
         if i > 0:
             (test_x, test_y) = load_file(scale)
 
-        min, max, accuracy = net.test(test_x, test_y, 0.1)
-        d = f"Scale {i+1} ({scale}): \n" \
-            f"  - Accuracy: {float(truncate(accuracy * 100, 2))}%\n" \
-            f"  - Min. Loss: {float(min)}\n"\
+        min, max, accuracy = net.test(test_x, test_y, 0.1, ref_y=ref[:, -1])
+        d = (
+            f"Scale {i + 1} ({scale}): \n"
+            f"  - Accuracy: {float(truncate(accuracy * 100, 2))}%\n"
+            f"  - Min. Loss: {float(min)}\n"
             f"  - Max. Loss {float(max)}\n"
+        )
         report += d
     report += "\n\n"
+    ref *= 10
 
-report_file = Path(f"experiments/linear_eqn/E001/ref_run-{date.today().strftime('%Y%m%d')}.md")
+
+report_file = Path(
+    f"experiments/linear_eqn/E001/ref_run-{date.today().strftime('%Y%m%d')}.md"
+)
 report_file.parent.mkdir(parents=True, exist_ok=True)
 report_file.write_text(report, encoding="utf-8")

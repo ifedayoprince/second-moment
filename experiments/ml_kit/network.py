@@ -125,7 +125,8 @@ class Network:
             self.optim_fn.lr = lr
 
     def test(
-        self, inputs: ndarray, outputs: ndarray, thresh: float, gt=False
+        self, inputs: ndarray, outputs: ndarray, thresh: float, 
+        ref_y: ndarray | None = None, gt=False
     ) -> tuple[float, float, float]:
         """
         Outputs:
@@ -133,6 +134,10 @@ class Network:
         """
         inputs, outputs = self.on_invoke(inputs, outputs)
         (preacts, acts) = self.forward(inputs)
+        if ref_y is not None:
+            outputs = outputs * ref_y
+            acts = acts * ref_y
+            preacts = preacts * ref_y
         losses = self.loss_fn.get_losses(outputs, acts, preacts)
         cond = (losses > thresh) if gt else (losses <= thresh)
         accuracy = np.sum(cond) / (losses.shape[0] * losses.shape[1])
