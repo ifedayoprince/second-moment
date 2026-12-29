@@ -5,6 +5,7 @@ import math
 import numpy as np
 from numpy import ndarray
 
+from experiments.ml_kit.network import Network
 from experiments.ml_kit.types import Layer
 
 
@@ -14,8 +15,8 @@ class ReLULayer(Layer):
         self.biases = np.zeros((n, 1))
         self._leaky_alpha = leaky_alpha
 
-    def net_init(self, n_in: int | None = None, layer: Layer | None = None):
-        inputs = super().net_init(n_in, layer)
+    def net_init(self, net: Network, n_in: int | None = None, layer: Layer | None = None):
+        inputs = super().net_init(net, n_in, layer)
         # He initialization
         L = math.sqrt(6 / ((1.0 + self._leaky_alpha**2) * inputs))
         self.weights = np.random.uniform(-L, L, (self.n, inputs))

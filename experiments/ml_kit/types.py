@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING
 
 import numpy as np
 from numpy import ndarray
+
+if TYPE_CHECKING:
+    from experiments.ml_kit.network import Network
 
 
 class Layer(ABC):
@@ -17,21 +21,28 @@ class Layer(ABC):
         self._acts = np.array([])
 
     @abstractmethod
-    def net_init(self, n_in: int | None = None, layer: Layer | None = None) -> int:
+    def net_init(
+        self, net: Network, n_in: int | None = None, layer: Layer | None = None
+    ) -> int:
+        self.idx = len(net.layers)
+        self.net = net
         if layer is not None:
             self.prev_layer = layer
             self.n_in = self.prev_layer.n
-            return self.n_in
         if n_in is not None:
             self.n_in = n_in
-            return self.n_in
-        
-        raise ValueError("Must provide either 'n_in' or 'layer' to initialize")
-    
+
+        if self.n_in == 0:
+            raise ValueError("Must provide either 'n_in' or 'layer' to initialize")
+
+        self.net.optim_fn.state_init(self.idx, OptimStateType.WEIGHT, (self.n, self.n_in))
+        self.net.optim_fn.state_init(self.idx, OptimStateType.BIAS, (self.n, 1))
+        return self.n_in
+
     def verify_init(self):
         if self.weights.size == 0:
             raise RuntimeError("Linear layer not attached to any layer")
-        
+
     @abstractmethod
     def _activate(self, z: ndarray) -> ndarray:
         raise NotImplementedError
@@ -42,7 +53,7 @@ class Layer(ABC):
 
     def forward(self, prev_a: ndarray) -> tuple[ndarray, ndarray]:
         """
-            Outputs: (preactivations, activations)
+        Outputs: (preactivations, activations)
         """
         self.verify_init()
         self._input = prev_a
@@ -51,12 +62,14 @@ class Layer(ABC):
         self._acts = self._activate(self._preacts)
         return (self._preacts, self._acts)
 
-    def backward(self, prev_err: ndarray, lr: float, skip_act_grad: bool = False) -> tuple[ndarray, ndarray]:
+    def backward(
+        self, prev_err: ndarray, skip_act_grad: bool = False
+    ) -> tuple[ndarray, ndarray]:
         """
-            - prev_err - the gradient dL/dA^(l) computed by layer l+1 
-            Outputs:
-            - G_A_n - Will be fed as prev_err to the layer before this in backprop
-            - G_Z
+        - prev_err - the gradient dL/dA^(l) computed by layer l+1
+        Outputs:
+        - G_A_n - Will be fed as prev_err to the layer before this in backprop
+        - G_Z
         """
         if skip_act_grad:
             G_Z = prev_err
@@ -66,8 +79,8 @@ class Layer(ABC):
         G_B = G_Z @ np.ones((G_Z.shape[1], 1))
         G_A_n = self.weights.T @ G_Z
 
-        self.weights -= lr * G_W
-        self.biases -= lr * G_B
+        self.weights -= self.net.optim_fn.optimize(self.idx, OptimStateType.WEIGHT, G_W)
+        self.biases -= self.net.optim_fn.optimize(self.idx, OptimStateType.BIAS, G_B)
         return (G_A_n, G_Z)
 
 
@@ -78,13 +91,41 @@ class Loss(ABC):
     @abstractmethod
     def get_loss(self, output: ndarray, acts: ndarray, preacts: ndarray) -> float:
         raise NotImplementedError
-    
+
     @abstractmethod
-    def get_gradient(self, output: ndarray, acts: ndarray, preacts: ndarray) -> tuple[ndarray, bool]:
+    def get_losses(self, output: ndarray, acts: ndarray, preacts: ndarray) -> ndarray:
+        raise NotImplementedError
+
+    @abstractmethod
+    def get_gradient(
+        self, output: ndarray, acts: ndarray, preacts: ndarray
+    ) -> tuple[ndarray, bool]:
         """
-            Outputs: (G_OUT, is_act_grad)
-            - G_A - Gradient of loss wrt activations of output layer
-            OR
-            - G_Z - Gradient of loss wrt pre-activations of output layer
+        Outputs: (G_OUT, is_act_grad)
+        - G_A - Gradient of loss wrt activations of output layer
+        OR
+        - G_Z - Gradient of loss wrt pre-activations of output layer
         """
+        raise NotImplementedError
+
+
+class OptimStateType:
+    WEIGHT = 0
+    BIAS = 1
+
+
+class Optimizer(ABC):
+    def net_init(self, lr: float):
+        self.lr = lr
+
+    @abstractmethod
+    def step(self):
+        raise NotImplementedError
+
+    @abstractmethod
+    def state_init(self, layer: int, state_type: int, shape: tuple[int, int]):
+        raise NotImplementedError
+
+    @abstractmethod
+    def optimize(self, layer: int, state_type: int, grad: ndarray):
         raise NotImplementedError

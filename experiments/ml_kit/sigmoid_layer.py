@@ -5,6 +5,7 @@ import math
 import numpy as np
 from numpy import ndarray
 
+from experiments.ml_kit.network import Network
 from experiments.ml_kit.types import Layer
 
 
@@ -13,8 +14,8 @@ class SigmoidLayer(Layer):
         super().__init__(n)
         self.biases = np.zeros((n, 1))
 
-    def net_init(self, n_in: int | None = None, layer: Layer | None = None):
-        inputs = super().net_init(n_in, layer)
+    def net_init(self, net: Network, n_in: int | None = None, layer: Layer | None = None):
+        inputs = super().net_init(net, n_in, layer)
         # Xavier (Glorot) initialization
         L = math.sqrt(6 / (self.n + inputs))
         self.weights = np.random.uniform(-L, L, (self.n, inputs))
