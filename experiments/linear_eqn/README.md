@@ -39,3 +39,23 @@ With 1 ReLU neuron and 1 linear output neuron at the end, we get
 
 $$y=\begin{cases}4.00027309x_{1}+10.00067981x_{2}+14.99990534&\text{if\ }0.91179031x_{1}+2.27947511x_{2}+31.57458431>0\\ -123.52641873&\text{otherwise}\end{cases}$$
 
+### Log 3 (29/12/2026 - 5:32 PM WAT)
+Single linear neuron learning the pattern
+
+$$y = 4.00031635x_{1} + 10.00075294x_{2} + 14.99986207$$
+
+## Thoughts (29/12/2026 - 6:52 PM WAT)
+The single neuron model worked well, but the tiny errors at scale=1000 exploded causing the accuracy to drop.
+- I then tried normalizing inputs and output by dividing by a constant REF.
+- I had the script increment REF by factors of 10, then retrain the neuron and evaluate the test sets.
+- Remarkably, if REF = 100, the network scored 100% accuracy on scales up to REF*10 (1000)<br/>
+This pattern held superconsistently according to our report. 
+- Though as noted by Gemini, this is not proof that higher `REF` is better at small scales:<br/>
+At Scales 1–3, **`REF = 10^9` actually has ~1.75× *worse* loss than `REF = 10^8`** (`~1.21e-7` vs `~6.89e-8`) <br/>
+So there is a max to how high REF can be before scales of 10 for examples becomes 10/1e9 (0.000000010), and errors throw off the loss (e.g. round-off and overflow errors).<br/>
+But generally, this naive normalization holds super well. 
+We will proceed with using this for the 1D collisions data normalization.
+
+# Conclusion
+Successful experiment, found that normalization by naive constant works better than I could have thought.<br/>
+The beauty is in the simplicity.

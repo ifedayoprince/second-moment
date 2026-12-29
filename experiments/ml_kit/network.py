@@ -14,6 +14,9 @@ class Network:
         self.layers: list[Layer] = []
         self.n_in = n_in
 
+    def on_invoke(self, inputs: ndarray, outputs: ndarray) -> tuple[ndarray, ndarray]:
+        return (inputs, outputs)
+
     def add(self, elem: Layer | Loss | Optimizer):
         if isinstance(elem, Layer):
             elem.net_init(
@@ -54,11 +57,11 @@ class Network:
         inputs: ndarray,
         outputs: ndarray,
         lr: float,
-        lr_decay: bool = True,
         loss_thresh: float | None = None,
         print_progress: bool = True,
         training_log_level: int = ElemLogLevel.TRAIN_SUMMARY,
     ):
+        inputs, outputs = self.on_invoke(inputs, outputs)
         NUM_BATCHES = math.ceil(inputs.shape[1] / batch_size)
         self.optim_fn.net_init(self, lr)
         self.is_training = True
@@ -128,6 +131,7 @@ class Network:
         Outputs:
         (min_loss, max_loss, accuracy)
         """
+        inputs, outputs = self.on_invoke(inputs, outputs)
         (preacts, acts) = self.forward(inputs)
         losses = self.loss_fn.get_losses(outputs, acts, preacts)
         cond = (losses > thresh) if gt else (losses <= thresh)
@@ -143,4 +147,6 @@ class Network:
                 f"Weights:\n{l.weights}\n---\n"
                 f"Biases:\n{l.biases}"
             )
-        print(f"Network has {len(self.layers)} layers" + s)
+        d = f"Network has {len(self.layers)} layers" + s
+        print(d)
+        return d

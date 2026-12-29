@@ -24,4 +24,7 @@ def generate(scale, size):
 
 generate(10, 40_000)
 generate(100, 1000)
-generate(1000, 1000)
+generate(1_000, 1000)
+generate(10_000, 1000)
+generate(100_000, 1000)
+generate(1_000_000, 1000)
