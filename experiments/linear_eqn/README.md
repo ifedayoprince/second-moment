@@ -58,7 +58,7 @@ We will proceed with using this for the 1D collisions data normalization.
 
 ## Thoughts (30/12/2026 - 12:19 AM WAT)
 Upon further review of the evaluation function, it looks like the 100% it kept producing was wrong and skewed by REF.<br/>
-It computed $|y_true - y_pred| > 0.1*REF$ rather than $|y_true - y_pred| > 0.1$ causing large values of REF to throw the comparison off.<br/>
+It computed $|y_{true} - y_{pred}| > 0.1*REF$ rather than $|y_{true} - y_{pred}| > 0.1$ causing large values of REF to throw the comparison off.<br/>
 After fixing in evaluation code, the [true report](/experiments/linear_eqn/E001/report-20261230.md) was generated.<br/>
 The constant norm doesn't work as well as I thought. At REF = 100, the method breaks once scale 100. Further increases to REF led to diminishing returns overall.<br/>
 Clearly there is need to evaluate other methods. Sigh.
