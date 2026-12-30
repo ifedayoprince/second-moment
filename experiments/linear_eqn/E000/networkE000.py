@@ -25,22 +25,22 @@ def load_file(scale: int) -> tuple[np.ndarray, np.ndarray]:
     df = pd.read_csv(matched_file)
     X1: np.ndarray = df["X1"].to_numpy()
     X2: np.ndarray = df["X2"].to_numpy()
-    X = np.array([X1, X2])
-    Y: np.ndarray = df["Y"].to_numpy().reshape((1, -1))
+    X = np.column_stack([X1, X2])
+    Y: np.ndarray = df["Y"].to_numpy().reshape((-1, 1))
 
     # Shuffle set
-    perm = np.random.permutation(X.shape[1])
-    X = X[:, perm]
-    Y = Y[:, perm]
+    perm = np.random.permutation(X.shape[0])
+    X = X[perm, :]
+    Y = Y[perm, :]
     return (X, Y)
 
 
 # Load data
 (x_init, y_init) = load_file(scales[0])
 # Split into test and train
-test_size = int(x_init.shape[1] * 0.25)
-x_test1, x_train = x_init[:, 0:test_size], x_init[:, test_size:]
-y_test1, y_train = y_init[:, 0:test_size], y_init[:, test_size:]
+test_size = int(x_init.shape[0] * 0.25)
+x_test1, x_train = x_init[0:test_size, :], x_init[test_size:, :]
+y_test1, y_train = y_init[0:test_size, :], y_init[test_size:, :]
 
 (x_test2, y_test2) = load_file(scales[1])
 (x_test3, y_test3) = load_file(scales[2])

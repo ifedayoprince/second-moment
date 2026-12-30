@@ -35,8 +35,8 @@ class Layer(ABC):
         if self.n_in == 0:
             raise ValueError("Must provide either 'n_in' or 'layer' to initialize")
 
-        self.net.optim_fn.state_init(self.idx, OptimStateType.WEIGHT, (self.n, self.n_in))
-        self.net.optim_fn.state_init(self.idx, OptimStateType.BIAS, (self.n, 1))
+        self.net.optim_fn.state_init(self.idx, OptimStateType.WEIGHT, (self.n_in, self.n))
+        self.net.optim_fn.state_init(self.idx, OptimStateType.BIAS, (1, self.n))
         return self.n_in
 
     def verify_init(self):
@@ -58,7 +58,7 @@ class Layer(ABC):
         self.verify_init()
         self._input = prev_a
         # print(prev_a)
-        self._preacts = self.weights @ self._input + self.biases
+        self._preacts = self._input @ self.weights + self.biases
         self._acts = self._activate(self._preacts)
         return (self._preacts, self._acts)
 
@@ -75,9 +75,9 @@ class Layer(ABC):
             G_Z = prev_err
         else:
             G_Z = self._back_activation(prev_err)
-        G_W = G_Z @ self._input.T
-        G_B = G_Z @ np.ones((G_Z.shape[1], 1))
-        G_A_n = self.weights.T @ G_Z
+        G_W = self._input.T @ G_Z
+        G_B = np.sum(G_Z, axis=0, keepdims=True)
+        G_A_n = G_Z @ self.weights.T
 
         self.weights -= self.net.optim_fn.optimize(self.idx, OptimStateType.WEIGHT, G_W)
         self.biases -= self.net.optim_fn.optimize(self.idx, OptimStateType.BIAS, G_B)

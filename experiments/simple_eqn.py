@@ -7,8 +7,8 @@ from experiments.ml_kit.network import Network
 from experiments.ml_kit.relu_layer import ReLULayer
 from experiments.ml_kit.sigmoid_layer import SigmoidLayer
 
-xor_in = np.array([[0, 0], [0, 1], [1, 0], [1, 1]]).T
-xor_out = np.array([0, 1, 1, 0]).reshape((1, -1))
+xor_in = np.array([[0, 0], [0, 1], [1, 0], [1, 1]])
+xor_out = np.array([0, 1, 1, 0]).reshape((-1, 1))
 
 net = Network(n_in=2)
 net.add(ReLULayer(2, leaky_alpha=0.1))

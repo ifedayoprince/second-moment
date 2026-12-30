@@ -10,13 +10,13 @@ class BCELoss(Loss):
 
     def get_loss(self, output: ndarray, acts: ndarray, preacts: ndarray) -> float:
         L_all = np.logaddexp(0, preacts) - output * preacts
-        L = np.mean(np.sum(L_all, axis=0))
+        L = np.mean(np.sum(L_all, axis=1))
         return L
     
     def get_losses(self, output: ndarray, acts: ndarray, preacts: ndarray):
         return np.logaddexp(0, preacts) - output * preacts
 
     def get_gradient(self, output: ndarray, acts: ndarray, preacts: ndarray):
-        m = acts.shape[1]
+        m = acts.shape[0]
         G_L = (acts - output) / m
         return (G_L, True)

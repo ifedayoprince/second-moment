@@ -62,7 +62,7 @@ class Network:
         training_log_level: int = ElemLogLevel.TRAIN_SUMMARY,
     ):
         inputs, outputs = self.on_invoke(inputs, outputs)
-        NUM_BATCHES = math.ceil(inputs.shape[1] / batch_size)
+        NUM_BATCHES = math.ceil(inputs.shape[0] / batch_size)
         self.optim_fn.net_init(self, lr)
         self.is_training = True
         self.should_log = False
@@ -72,19 +72,19 @@ class Network:
         best_loss_cnt = 0
         start = time.perf_counter()
         for epoch in range(max_epochs + 1):
-            perm = np.random.permutation(inputs.shape[1])
-            shuffled_input = inputs[:, perm]
-            shuffled_output = outputs[:, perm]
+            perm = np.random.permutation(inputs.shape[0])
+            shuffled_input = inputs[perm, :]
+            shuffled_output = outputs[perm, :]
             log_epoch = print_progress and epoch % max(max_epochs // 100, 10) == 0
 
             batch_loss_sum = 0
             for batch in range(NUM_BATCHES):
                 self.optim_fn.step()
                 start_cut = batch * batch_size
-                end_cut = min(inputs.shape[1], (batch + 1) * batch_size)
+                end_cut = min(inputs.shape[0], (batch + 1) * batch_size)
 
-                data_in = shuffled_input[:, start_cut:end_cut]
-                data_out = shuffled_output[:, start_cut:end_cut]
+                data_in = shuffled_input[start_cut:end_cut, :]
+                data_out = shuffled_output[start_cut:end_cut, :]
 
                 if log_epoch and batch == 0 and self.training_log_level > ElemLogLevel.TRAIN_SUMMARY:
                     print("\n\n")
