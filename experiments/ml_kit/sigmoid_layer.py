@@ -5,7 +5,7 @@ import math
 import numpy as np
 from numpy import ndarray
 
-from experiments.ml_kit.activations import sigmoid
+from experiments.ml_kit.activations import d_sigmoid, sigmoid
 from experiments.ml_kit.network import Network
 from experiments.ml_kit.types import Layer
 
@@ -26,4 +26,4 @@ class SigmoidLayer(Layer):
         return sigmoid(z)
 
     def _back_activation(self, prev_err: ndarray):
-        return prev_err * self._acts * (1 - self._acts)
+        return prev_err * d_sigmoid(self._acts)

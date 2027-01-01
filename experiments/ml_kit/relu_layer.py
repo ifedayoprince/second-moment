@@ -1,11 +1,11 @@
 from __future__ import annotations
-from experiments.ml_kit.activations import ReLU
 
 import math
 
 import numpy as np
 from numpy import ndarray
 
+from experiments.ml_kit.activations import ReLU, d_ReLU
 from experiments.ml_kit.network import Network
 from experiments.ml_kit.types import Layer
 
@@ -26,5 +26,5 @@ class ReLULayer(Layer):
         return ReLU(z, self._leaky_alpha)
 
     def _back_activation(self, prev_err: ndarray):
-        return prev_err * np.where(self._preacts > 0, 1, self._leaky_alpha)
+        return prev_err * d_ReLU(self._preacts, self._leaky_alpha)
 

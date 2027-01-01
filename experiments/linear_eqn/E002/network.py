@@ -9,6 +9,7 @@ from data_gen.utils.mj_utils import truncate
 from experiments.ml_kit.adam_optim import AdamOptim
 from experiments.ml_kit.linear_layer import LinearLayer
 from experiments.ml_kit.mse_loss import MSELoss
+from experiments.ml_kit.nalu_layer import NALULayer
 from experiments.ml_kit.network import Network
 from experiments.ml_kit.relu_layer import ReLULayer
 
@@ -48,7 +49,7 @@ y_test1, y_train = y_init[0:test_size, :], y_init[test_size:, :]
 net = Network(2)
 net.add(AdamOptim())
 # net.add(ReLULayer(2, leaky_alpha=0.1))
-net.add(LinearLayer(1))
+net.add(NALULayer(1))
 net.add(MSELoss())
 
 
@@ -62,7 +63,7 @@ def train(ref: np.ndarray):
         batch_size=1000,
         inputs=x_train,
         outputs=y_train,
-        lr=0.1,
+        lr=1.5,
         loss_thresh=1e-8,
         print_progress=True,
     )

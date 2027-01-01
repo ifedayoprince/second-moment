@@ -31,18 +31,22 @@ class Network:
             self.optim_fn = elem
 
     def predict(self, inputs: ndarray):
-        (_, out) = self.forward(inputs)
+        (_, out, __) = self.forward(inputs)
         return out
 
-    def forward(self, inputs: ndarray) -> tuple[ndarray, ndarray]:
+    def forward(self, inputs: ndarray) -> tuple[ndarray, ndarray, float]:
         """
-        Output: (preact, acts)
+        Output: (preact, acts, additional_loss)
         Preactivations and activations of the last layer
         """
+        add_loss = 0
         prev_out: tuple[ndarray, ndarray] = (inputs, inputs)
         for l in self.layers:
-            prev_out = l.forward(prev_out[1])
-        return prev_out
+            out = l.forward(prev_out[1])
+            prev_out = (out[0], out[1])
+            if out[2] is not None:
+                add_loss += out[2]
+        return (*prev_out, add_loss)
 
     def backward(self, loss_grad: ndarray, is_act_grad: bool = True):
         grad = loss_grad
@@ -68,8 +72,9 @@ class Network:
         self.should_log = False
         self.training_log_level = training_log_level
 
-        best_loss = 0
+        best_loss = float("inf")
         best_loss_cnt = 0
+        no_improve_steps = 0
         start = time.perf_counter()
         for epoch in range(max_epochs + 1):
             perm = np.random.permutation(inputs.shape[0])
@@ -77,7 +82,8 @@ class Network:
             shuffled_output = outputs[perm, :]
             log_epoch = print_progress and epoch % max(max_epochs // 100, 10) == 0
 
-            batch_loss_sum = 0
+            batch_loss_sum = 0.0
+            task_loss_sum = 0.0
             for batch in range(NUM_BATCHES):
                 self.optim_fn.step()
                 start_cut = batch * batch_size
@@ -90,16 +96,19 @@ class Network:
                     print("\n\n")
                     self.should_log = True
 
-                (net_preact, net_act) = self.forward(data_in)
+                (net_preact, net_act, additional_loss) = self.forward(data_in)
                 (loss_grad, is_act_grad) = self.loss_fn.get_gradient(
                     data_out, net_act, net_preact
                 )
                 self.backward(loss_grad, is_act_grad)
                 self.should_log = False
 
-                loss = self.loss_fn.get_loss(data_out, net_act, net_preact)
+                task_loss = self.loss_fn.get_loss(data_out, net_act, net_preact)
+                loss = task_loss + additional_loss
+                task_loss_sum += task_loss
                 batch_loss_sum += loss
-                batch_loss = batch_loss_sum / NUM_BATCHES
+            batch_loss = batch_loss_sum / NUM_BATCHES
+            epoch_task_loss = task_loss_sum / NUM_BATCHES
 
             if log_epoch and self.training_log_level >= ElemLogLevel.TRAIN_SUMMARY:
                 print(
@@ -109,17 +118,36 @@ class Network:
                 )
                 start = time.perf_counter()
 
-            if (best_loss - loss) > 1e-12:
-                best_loss = loss
+            if (best_loss - epoch_task_loss) > 1e-12:
+                best_loss = epoch_task_loss
                 best_loss_cnt = 0
+                no_improve_steps = 0
             else:
                 best_loss_cnt += 1
-            
-            if loss_thresh is not None and batch_loss <= loss_thresh:
+                no_improve_steps += NUM_BATCHES
+
+            if loss_thresh is not None and epoch_task_loss <= loss_thresh:
                 break
 
+            reinitialized = False
+            for l in self.layers:
+                if l.on_epoch_end(
+                    epoch, epoch_task_loss, batch_loss, best_loss_cnt, no_improve_steps
+                ):
+                    reinitialized = True
+                    if print_progress and self.training_log_level >= ElemLogLevel.TRAIN_SUMMARY:
+                        print(
+                            f"Epoch {epoch:5d}/{max_epochs} | "
+                            f"Reinitialized L{l.idx + 1} ({l.__class__.__name__}) | "
+                            f"Task Loss: {epoch_task_loss:.6f}"
+                        )
+            if reinitialized:
+                best_loss = float("inf")
+                best_loss_cnt = 0
+                no_improve_steps = 0
+
             if best_loss_cnt >= 300 and lr < 1e-8:
-                print(f"Early stopping at epoch {epoch} | Loss: {loss:.6f}")
+                print(f"Early stopping at epoch {epoch} | Loss: {batch_loss:.6f}")
                 break
             lr *= 0.999
             self.optim_fn.lr = lr
@@ -133,12 +161,13 @@ class Network:
         (min_loss, max_loss, accuracy)
         """
         inputs, outputs = self.on_invoke(inputs, outputs)
-        (preacts, acts) = self.forward(inputs)
+        (preacts, acts, additional_loss) = self.forward(inputs)
         if ref_y is not None:
             outputs = outputs * ref_y
             acts = acts * ref_y
             preacts = preacts * ref_y
         losses = self.loss_fn.get_losses(outputs, acts, preacts)
+        losses = losses + additional_loss
         cond = (losses > thresh) if gt else (losses <= thresh)
         accuracy = np.sum(cond) / (losses.shape[0] * losses.shape[1])
 
@@ -147,11 +176,7 @@ class Network:
     def print(self):
         s = ""
         for i, l in enumerate(self.layers):
-            s += (
-                f"\n\n========= L{i + 1} ({l.__class__.__name__}) =========\n"
-                f"Weights:\n{l.weights}\n---\n"
-                f"Biases:\n{l.biases}"
-            )
+            s += l.print()
         d = f"Network has {len(self.layers)} layers" + s
         print(d)
         return d

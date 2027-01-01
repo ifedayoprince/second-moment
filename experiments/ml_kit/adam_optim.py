@@ -1,7 +1,7 @@
 import numpy as np
 from numpy import ndarray
 
-from experiments.ml_kit.types import Optimizer, ElemLogLevel
+from experiments.ml_kit.types import ElemLogLevel, Optimizer
 
 
 class AdamOptim(Optimizer):

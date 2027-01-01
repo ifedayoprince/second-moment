@@ -35,13 +35,11 @@ class Layer(ABC):
         if self.n_in == 0:
             raise ValueError("Must provide either 'n_in' or 'layer' to initialize")
 
-        self.net.optim_fn.state_init(self.idx, OptimStateType.WEIGHT, (self.n_in, self.n))
+        self.net.optim_fn.state_init(
+            self.idx, OptimStateType.WEIGHT, (self.n_in, self.n)
+        )
         self.net.optim_fn.state_init(self.idx, OptimStateType.BIAS, (1, self.n))
         return self.n_in
-
-    def verify_init(self):
-        if self.weights.size == 0:
-            raise RuntimeError("Linear layer not attached to any layer")
 
     @abstractmethod
     def _activate(self, z: ndarray) -> ndarray:
@@ -51,16 +49,42 @@ class Layer(ABC):
     def _back_activation(self, prev_err: ndarray) -> ndarray:
         raise NotImplementedError
 
-    def forward(self, prev_a: ndarray) -> tuple[ndarray, ndarray]:
+    def print(self) -> str:
+        return (
+            f"\n\n========= L{self.idx + 1} ({self.__class__.__name__}) =========\n"
+            f"Weights:\n{self.weights}\n---\n"
+            f"Biases:\n{self.biases}"
+        )
+
+    def loss(self) -> float:
         """
-        Outputs: (preactivations, activations)
+        For special layers like iNALU that need to punish the model for a certain reason.
+        Outputs: loss
         """
-        self.verify_init()
+        return 0
+
+    def on_epoch_end(
+        self,
+        epoch: int,
+        task_loss: float,
+        total_loss: float,
+        no_improve_epochs: int,
+        no_improve_steps: int,
+    ) -> bool:
+        """
+        Optional hook called at the end of each training epoch.
+        Returns True if the layer reinitialized its weights.
+        """
+        return False
+
+    def forward(self, prev_a: ndarray) -> tuple[ndarray, ndarray, float | None]:
+        """
+        Outputs: (preactivations, activations, additional_loss)
+        """
         self._input = prev_a
-        # print(prev_a)
         self._preacts = self._input @ self.weights + self.biases
         self._acts = self._activate(self._preacts)
-        return (self._preacts, self._acts)
+        return (self._preacts, self._acts, None)
 
     def backward(
         self, prev_err: ndarray, skip_act_grad: bool = False
@@ -112,6 +136,7 @@ class Loss(ABC):
 class OptimStateType:
     WEIGHT = 0
     BIAS = 1
+
 
 class ElemLogLevel:
     NONE = 0
